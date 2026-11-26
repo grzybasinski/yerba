@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Yerba
+GenericName=Sleep blocker
+GenericName[pl]=Blokada usypiania
+Comment=Keeps the computer awake while you need it
+Comment[pl]=Nie pozwala komputerowi usnąć, kiedy tego potrzebujesz
+Exec=/usr/bin/yerba
+Icon=/usr/share/icons/hicolor/512x512/apps/yerba-leaf.png
+Terminal=false
+Categories=Utility;
+Keywords=sleep;awake;inhibit;yerba;blokada;usypianie;
+StartupNotify=false
+StartupWMClass=yerba

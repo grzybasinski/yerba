@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="264" viewBox="-1.1295 -1.1295 2.2165 2.2165">
+<title>Yerba</title>
+<defs>
+<clipPath id="leaf"><circle cx="-0.62" cy="0" r="1"/></clipPath>
+</defs>
+<g transform="rotate(45)">
+<g clip-path="url(#leaf)">
+<circle cx="0.62" cy="0" r="1" fill="#5cbf60"/>
+</g>
+</g>
+</svg>

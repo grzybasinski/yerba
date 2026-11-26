@@ -1,0 +1,11 @@
+# Build output and local test material
+/target
+/shots
+
+# Editor and OS noise
+*.swp
+*~
+.DS_Store
+
+# Packaged builds — the .deb ships in Releases, not in the repo
+/dist

@@ -1,0 +1,18 @@
+Package: yerba
+Version: 0.2.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Depends: libc6, libx11-6, libxkbcommon0, libgl1, libxcb1, libxcb-render0, libxcb-shape0, libxcb-xfixes0
+Maintainer: Yerba contributors <yerba@users.noreply.github.com>
+Installed-Size: 8600
+Description: status-bar leaf that keeps your computer awake
+ Yerba puts a small leaf in the Ubuntu status bar. While it is active the
+ computer will not go to sleep and the screen will not blank or lock.
+ .
+ Three layers are used at once: systemd-inhibit (sleep:idle), the GNOME
+ session inhibit and the freedesktop screen saver inhibit, so GNOME cannot
+ blank the screen behind your back.
+ .
+ The app starts inactive: click the leaf and choose Activate. The menu also
+ sets a time limit, the language and whether the screen stays on too.
