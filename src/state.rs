@@ -52,6 +52,9 @@ pub struct Ctl {
     pub limit: Limit,
     /// Whether the block should also cover the screen (so it neither blanks nor locks).
     pub screen_too: bool,
+    /// Whether the leaf on the panel turns green while the block is active.
+    /// Off = the leaf stays white, like the icon in the application menu.
+    pub color_on: bool,
     pub autostart: bool,
     pub lang: Lang,
     pub quit: bool,
@@ -78,6 +81,7 @@ pub fn new_shared() -> Shared {
         want_blocked: false,
         limit: Limit::Free,
         screen_too: true,
+        color_on: crate::settings::color_on(),
         autostart: crate::autostart::enabled(),
         lang: i18n::load_saved(),
         quit: false,

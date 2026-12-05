@@ -153,6 +153,7 @@ pub fn run(ctl: Shared, tray: ksni::blocking::Handle<tray::TrayIcon>) {
     let mut core = Core::new(ctl.clone());
     let mut last_status = String::new();
     let mut last_note: Option<String> = None;
+    let mut last_color = true;
 
     loop {
         if core.apply() {
@@ -162,18 +163,21 @@ pub fn run(ctl: Shared, tray: ksni::blocking::Handle<tray::TrayIcon>) {
 
         let status = core.headline();
         let note = core.note.clone();
+        let color_on;
         {
             let mut guard = state::lock(&ctl);
             guard.blocked_since = core.started;
             guard.status = status.clone();
             guard.note = note.clone();
+            color_on = guard.color_on;
         }
 
-        // The icon and menu refresh only when the label changes — otherwise
-        // we would send D-Bus several messages per second.
-        if status != last_status || note != last_note {
+        // The icon and menu refresh only when the label or the leaf colour
+        // changes — otherwise we would send D-Bus several messages per second.
+        if status != last_status || note != last_note || color_on != last_color {
             last_status = status;
             last_note = note;
+            last_color = color_on;
             tray::refresh(&tray);
         }
 

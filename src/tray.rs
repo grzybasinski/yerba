@@ -80,7 +80,13 @@ impl Tray for TrayIcon {
     }
 
     fn icon_pixmap(&self) -> Vec<Icon> {
-        if state::lock(&self.ctl).blocked_since.is_some() {
+        // Green only while the block runs AND nobody turned the colour off in
+        // the menu ("Green leaf while active").
+        let green = {
+            let ctl = state::lock(&self.ctl);
+            ctl.blocked_since.is_some() && ctl.color_on
+        };
+        if green {
             self.on.clone()
         } else {
             self.off.clone()
@@ -90,6 +96,7 @@ impl Tray for TrayIcon {
     fn tool_tip(&self) -> ToolTip {
         let ctl = state::lock(&self.ctl);
         let blocked = ctl.blocked_since.is_some();
+        let green = blocked && ctl.color_on;
         let text: &Strings = ctl.text();
         let mut description = ctl.status.clone();
         if let Some(note) = &ctl.note {
@@ -103,7 +110,7 @@ impl Tray for TrayIcon {
                 text.tooltip_off.to_owned()
             },
             description,
-            icon_pixmap: if blocked {
+            icon_pixmap: if green {
                 self.on.clone()
             } else {
                 self.off.clone()
@@ -113,12 +120,13 @@ impl Tray for TrayIcon {
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
-        let (blocked, limit, screen_too, autostart_on, status, note, lang) = {
+        let (blocked, limit, screen_too, color_on, autostart_on, status, note, lang) = {
             let ctl = state::lock(&self.ctl);
             (
                 ctl.blocked_since.is_some(),
                 ctl.limit,
                 ctl.screen_too,
+                ctl.color_on,
                 ctl.autostart,
                 ctl.status.clone(),
                 ctl.note.clone(),
@@ -190,6 +198,20 @@ impl Tray for TrayIcon {
                 activate: Box::new(|tray: &mut TrayIcon| {
                     let mut ctl = state::lock(&tray.ctl);
                     ctl.screen_too = !ctl.screen_too;
+                }),
+                ..Default::default()
+            }
+            .into(),
+        );
+        items.push(
+            CheckmarkItem {
+                label: text.color_leaf.to_owned(),
+                checked: color_on,
+                activate: Box::new(|tray: &mut TrayIcon| {
+                    let mut ctl = state::lock(&tray.ctl);
+                    ctl.color_on = !ctl.color_on;
+                    // If saving fails, the colour still works until the next start.
+                    let _ = crate::settings::save_color_on(ctl.color_on);
                 }),
                 ..Default::default()
             }

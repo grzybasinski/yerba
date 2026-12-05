@@ -14,6 +14,10 @@ all three at once.
 While it is active you can put a time limit on it — no limit, 30 minutes, 1 hour
 or 2 hours — keep the screen on as well, and start Yerba automatically at login.
 
+The green leaf is optional. Untick **Green leaf while active** and the leaf stays
+white the whole time; the block still runs and the menu and the tooltip say so.
+The icon in the app grid is white either way.
+
 ## Install
 
 Ubuntu 22.04 or newer with GNOME. Download the `.deb` from
@@ -25,7 +29,7 @@ it whichever way suits you:
 - **Terminal:**
 
 ```bash
-sudo apt install ./yerba_0.4.0_amd64.deb
+sudo apt install ./yerba_0.5.0_amd64.deb
 ```
 
 Start Yerba from the app grid. To remove it: `sudo apt remove yerba`.

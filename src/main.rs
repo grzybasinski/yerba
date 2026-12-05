@@ -12,6 +12,7 @@ mod engine;
 mod i18n;
 mod icon;
 mod inhibit;
+mod settings;
 mod state;
 mod tray;
 
