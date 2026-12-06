@@ -31,7 +31,7 @@ it whichever way suits you:
 - **Terminal:**
 
 ```bash
-sudo apt install ./yerba_0.6.0_amd64.deb
+sudo apt install ./yerba_0.6.1_amd64.deb
 ```
 
 Start Yerba from the app grid. To remove it: `sudo apt remove yerba`.

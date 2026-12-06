@@ -72,6 +72,15 @@ fn disabled(label: String) -> MenuItem<TrayIcon> {
 }
 
 impl Tray for TrayIcon {
+    /// A click on the leaf opens the menu — this program has no window to show.
+    ///
+    /// Without this flag the panel calls `Activate` (the item claims not to be a
+    /// menu), and since Yerba has nothing to activate, the click silently does
+    /// nothing: the menu never appears. With the flag, the panel asks for the
+    /// menu instead; `ksni` then answers `Activate` with `UnknownMethod`, which
+    /// is exactly what the GNOME AppIndicator extension expects.
+    const MENU_ON_ACTIVATE: bool = true;
+
     fn id(&self) -> String {
         "yerba".to_owned()
     }
@@ -316,7 +325,7 @@ pub fn refresh(handle: &ksni::blocking::Handle<TrayIcon>) {
 
 #[cfg(test)]
 mod tests {
-    use super::TrayIcon;
+    use super::{Tray, TrayIcon};
     use crate::settings::LeafColor;
 
     /// The chosen colour is shown only while the block runs; otherwise (and for
@@ -328,5 +337,12 @@ mod tests {
         assert_eq!(TrayIcon::leaf_for(false, LeafColor::Red), LeafColor::White);
         assert_eq!(TrayIcon::leaf_for(false, LeafColor::Green), LeafColor::White);
         assert_eq!(TrayIcon::leaf_for(true, LeafColor::White), LeafColor::White);
+    }
+
+    /// The panel must ask for the menu on a click instead of calling `Activate`
+    /// (this app has no window). Dropping this flag makes the icon dead on click.
+    #[test]
+    fn a_click_opens_the_menu() {
+        assert!(<TrayIcon as Tray>::MENU_ON_ACTIVATE);
     }
 }
