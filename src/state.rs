@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
 
 use crate::i18n::{self, Lang, Strings};
+use crate::settings::LeafColor;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Limit {
@@ -52,9 +53,10 @@ pub struct Ctl {
     pub limit: Limit,
     /// Whether the block should also cover the screen (so it neither blanks nor locks).
     pub screen_too: bool,
-    /// Whether the leaf on the panel turns green while the block is active.
-    /// Off = the leaf stays white, like the icon in the application menu.
-    pub color_on: bool,
+    /// What colour the leaf on the panel takes while the block is active
+    /// (green, red, or white = no colour change at all, like the icon in the
+    /// application menu).
+    pub color: LeafColor,
     pub autostart: bool,
     pub lang: Lang,
     pub quit: bool,
@@ -81,7 +83,7 @@ pub fn new_shared() -> Shared {
         want_blocked: false,
         limit: Limit::Free,
         screen_too: true,
-        color_on: crate::settings::color_on(),
+        color: crate::settings::leaf_color(),
         autostart: crate::autostart::enabled(),
         lang: i18n::load_saved(),
         quit: false,

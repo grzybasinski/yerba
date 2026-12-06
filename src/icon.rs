@@ -3,17 +3,17 @@
 //!
 //! We draw it ourselves, pixel by pixel, so we need no image file. The shape is
 //! a smooth little leaf (the intersection of two circles), with no stroke down
-//! the middle: white when the computer may sleep, green when the block is active.
+//! the middle. The caller decides the colour: white while the computer may
+//! sleep, and one of the tints below while the block is active.
 
-/// Leaf color: yerba green = block active, white = inactive.
-/// White reads well on any panel background, light or dark.
-pub fn leaf_color(on: bool) -> [u8; 3] {
-    if on {
-        [92, 191, 96]
-    } else {
-        [255, 255, 255]
-    }
-}
+/// The colour palette of the leaf.
+///
+/// White reads well on any panel background, light or dark, so that is the
+/// resting colour. Green is the classic yerba leaf; red is the second colour
+/// to choose from in the menu. The app-drawer icon always uses green.
+pub const WHITE: [u8; 3] = [255, 255, 255];
+pub const GREEN: [u8; 3] = [92, 191, 96];
+pub const RED: [u8; 3] = [214, 69, 61];
 
 /// Whether a point (in the -1..1 range, Y axis pointing down) lies inside the leaf.
 ///
@@ -55,8 +55,7 @@ pub const ICON_SIZES: [u32; 8] = [16, 24, 32, 48, 64, 128, 256, 512];
 /// The shape is the same as in `leaf_rgba`: the intersection of two circles
 /// centered at (-0.62, 0) and (0.62, 0), rotated by 45°. The leaf is uniform —
 /// no vein and no stroke down the middle.
-pub fn leaf_svg(on: bool) -> String {
-    let base = leaf_color(on);
+pub fn leaf_svg(base: [u8; 3]) -> String {
     format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"256\" \
 viewBox=\"-1.087 -1.087 2.174 2.174\">\n\
@@ -75,8 +74,8 @@ viewBox=\"-1.087 -1.087 2.174 2.174\">\n\
 }
 
 /// The leaf as a PNG, ready to write to disk.
-pub fn leaf_png(size: u32, on: bool) -> Result<Vec<u8>, String> {
-    let rgba = leaf_rgba(size, on);
+pub fn leaf_png(size: u32, base: [u8; 3]) -> Result<Vec<u8>, String> {
+    let rgba = leaf_rgba(size, base);
     let buffer = image::RgbaImage::from_raw(size, size, rgba)
         .ok_or_else(|| "Cannot prepare the image.".to_owned())?;
     let mut png = Vec::new();
@@ -87,9 +86,7 @@ pub fn leaf_png(size: u32, on: bool) -> Result<Vec<u8>, String> {
 }
 
 /// The leaf as an RGBA image, `size` × `size` pixels.
-pub fn leaf_rgba(size: u32, on: bool) -> Vec<u8> {
-    let base = leaf_color(on);
-
+pub fn leaf_rgba(size: u32, base: [u8; 3]) -> Vec<u8> {
     let samples = 4; // 4×4 samples per pixel = smooth edges
     let mut pixels = Vec::with_capacity((size * size * 4) as usize);
 
@@ -129,14 +126,14 @@ pub fn leaf_rgba(size: u32, on: bool) -> Vec<u8> {
 }
 
 /// The same leaf in ARGB order — the layout StatusNotifierItem requires.
-pub fn leaf_argb(size: u32, on: bool) -> Vec<u8> {
-    let rgba = leaf_rgba(size, on);
+pub fn leaf_argb(size: u32, base: [u8; 3]) -> Vec<u8> {
+    let rgba = leaf_rgba(size, base);
     let mut argb = Vec::with_capacity(rgba.len());
     for chunk in rgba.chunks_exact(4) {
         // Transparent pixels must carry a light color, otherwise some desktops
         // render them as black blotches.
         if chunk[3] == 0 {
-            argb.extend_from_slice(&[0, base_byte(on), base_byte(on), base_byte(on)]);
+            argb.extend_from_slice(&[0, base[0], base[0], base[0]]);
         } else {
             argb.extend_from_slice(&[chunk[3], chunk[0], chunk[1], chunk[2]]);
         }
@@ -144,6 +141,26 @@ pub fn leaf_argb(size: u32, on: bool) -> Vec<u8> {
     argb
 }
 
-fn base_byte(on: bool) -> u8 {
-    leaf_color(on)[0]
+#[cfg(test)]
+mod tests {
+    use super::{leaf_rgba, GREEN, RED, WHITE};
+
+    /// Every pixel of a drawn leaf must carry the requested colour (the alpha
+    /// varies on the edges). This is what the panel shows, so a wrong colour
+    /// here means a wrong colour in the status bar.
+    #[test]
+    fn leaf_is_drawn_in_the_requested_colour() {
+        for base in [GREEN, RED, WHITE] {
+            let rgba = leaf_rgba(32, base);
+            assert_eq!(rgba.len(), 32 * 32 * 4);
+            let opaque: Vec<&[u8]> = rgba
+                .chunks_exact(4)
+                .filter(|px| px[3] > 0)
+                .collect();
+            assert!(!opaque.is_empty(), "the leaf drew nothing");
+            for px in opaque {
+                assert_eq!(&px[..3], &base[..], "pixel in the wrong colour");
+            }
+        }
+    }
 }

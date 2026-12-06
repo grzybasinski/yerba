@@ -2,7 +2,7 @@
 # Package name for `cargo publish` — the application itself is still called "yerba"
 # (program name, menu entry and icon stay unchanged).
 name = "yerba-awake"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 description = "A status-bar leaf that keeps your computer awake"
 license = "MIT"

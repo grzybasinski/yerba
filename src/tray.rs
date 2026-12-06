@@ -1,9 +1,10 @@
 //! Tray icon for Ubuntu's system status bar (StatusNotifierItem).
 //!
-//! The leaf colour tells you whether the lock is active: green (like a yerba
-//! leaf) = the computer will not sleep, white = it may sleep. The menu is
-//! handled by ksni — plain Rust speaking D-Bus. Menu labels come from `i18n`,
-//! so the language follows the choice in the "Language" submenu.
+//! The leaf colour tells you whether the lock is active: the colour chosen in
+//! the menu (green like a yerba leaf by default, or red) = the computer will not
+//! sleep, white = it may sleep. The menu is handled by ksni — plain Rust
+//! speaking D-Bus. Menu labels come from `i18n`, so the language follows the
+//! choice in the "Language" submenu.
 
 use ksni::menu::{
     CheckmarkItem, MenuItem, RadioGroup, RadioItem, StandardItem, SubMenu,
@@ -12,33 +13,48 @@ use ksni::{Icon, Status, ToolTip, Tray};
 
 use crate::i18n::{self, Lang, Strings};
 use crate::icon;
+use crate::settings::LeafColor;
 use crate::state::{self, Limit, Shared};
 
 pub struct TrayIcon {
     pub ctl: Shared,
-    /// Pre-rendered images for both states — computed once, not on every refresh.
-    off: Vec<Icon>,
-    on: Vec<Icon>,
+    /// Pre-rendered images for every colour choice — computed once, not on every
+    /// refresh. The index is `LeafColor::index()`.
+    images: Vec<Vec<Icon>>,
 }
 
 impl TrayIcon {
     pub fn new(ctl: Shared) -> Self {
         let sizes = [16u32, 22, 32, 48];
-        let make = |on: bool| {
-            sizes
-                .iter()
-                .map(|size| Icon {
-                    width: *size as i32,
-                    height: *size as i32,
-                    data: icon::leaf_argb(*size, on),
-                })
-                .collect::<Vec<_>>()
-        };
-        Self {
-            ctl,
-            off: make(false),
-            on: make(true),
+        let images = LeafColor::ALL
+            .iter()
+            .map(|color| {
+                sizes
+                    .iter()
+                    .map(|size| Icon {
+                        width: *size as i32,
+                        height: *size as i32,
+                        data: icon::leaf_argb(*size, color.rgb()),
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        Self { ctl, images }
+    }
+
+    /// Colour the leaf gets in the given state: the chosen one while the block
+    /// runs, white otherwise (and white always, when someone picked "no colour").
+    fn leaf_for(blocked: bool, color: LeafColor) -> LeafColor {
+        if blocked && color.is_colored() {
+            color
+        } else {
+            LeafColor::White
         }
+    }
+
+    /// The images for a colour — ready to hand to the panel or the tooltip.
+    fn images_for(&self, color: LeafColor) -> Vec<Icon> {
+        self.images[color.index()].clone()
     }
 }
 
@@ -80,23 +96,18 @@ impl Tray for TrayIcon {
     }
 
     fn icon_pixmap(&self) -> Vec<Icon> {
-        // Green only while the block runs AND nobody turned the colour off in
-        // the menu ("Green leaf while active").
-        let green = {
+        // The chosen colour only while the block runs; white the rest of the time.
+        let color = {
             let ctl = state::lock(&self.ctl);
-            ctl.blocked_since.is_some() && ctl.color_on
+            Self::leaf_for(ctl.blocked_since.is_some(), ctl.color)
         };
-        if green {
-            self.on.clone()
-        } else {
-            self.off.clone()
-        }
+        self.images_for(color)
     }
 
     fn tool_tip(&self) -> ToolTip {
         let ctl = state::lock(&self.ctl);
         let blocked = ctl.blocked_since.is_some();
-        let green = blocked && ctl.color_on;
+        let color = Self::leaf_for(blocked, ctl.color);
         let text: &Strings = ctl.text();
         let mut description = ctl.status.clone();
         if let Some(note) = &ctl.note {
@@ -110,23 +121,19 @@ impl Tray for TrayIcon {
                 text.tooltip_off.to_owned()
             },
             description,
-            icon_pixmap: if green {
-                self.on.clone()
-            } else {
-                self.off.clone()
-            },
+            icon_pixmap: self.images_for(color),
             ..Default::default()
         }
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
-        let (blocked, limit, screen_too, color_on, autostart_on, status, note, lang) = {
+        let (blocked, limit, screen_too, color, autostart_on, status, note, lang) = {
             let ctl = state::lock(&self.ctl);
             (
                 ctl.blocked_since.is_some(),
                 ctl.limit,
                 ctl.screen_too,
-                ctl.color_on,
+                ctl.color,
                 ctl.autostart,
                 ctl.status.clone(),
                 ctl.note.clone(),
@@ -203,20 +210,31 @@ impl Tray for TrayIcon {
             }
             .into(),
         );
-        items.push(
-            CheckmarkItem {
-                label: text.color_leaf.to_owned(),
-                checked: color_on,
-                activate: Box::new(|tray: &mut TrayIcon| {
-                    let mut ctl = state::lock(&tray.ctl);
-                    ctl.color_on = !ctl.color_on;
-                    // If saving fails, the colour still works until the next start.
-                    let _ = crate::settings::save_color_on(ctl.color_on);
-                }),
-                ..Default::default()
-            }
-            .into(),
-        );
+        // ——— leaf colour: a list that hides in a submenu ———
+        // Same trick as the language: the three choices stay one menu row.
+        let mut colors = SubMenu::<TrayIcon> {
+            label: text.color_menu.to_owned(),
+            ..Default::default()
+        };
+        colors.submenu = LeafColor::ALL
+            .iter()
+            .map(|option| {
+                let option = *option;
+                CheckmarkItem {
+                    label: text.color_menu_items[option.index()].to_owned(),
+                    checked: option == color,
+                    activate: Box::new(move |tray: &mut TrayIcon| {
+                        let mut ctl = state::lock(&tray.ctl);
+                        ctl.color = option;
+                        // If saving fails, the colour still works until the next start.
+                        let _ = crate::settings::save_leaf_color(option);
+                    }),
+                    ..Default::default()
+                }
+                .into()
+            })
+            .collect();
+        items.push(colors.into());
         items.push(
             CheckmarkItem {
                 label: text.start_at_login.to_owned(),

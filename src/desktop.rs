@@ -148,7 +148,7 @@ pub fn install() -> Result<(), String> {
     let mut icons_changed = false;
     let names = all_icon_names();
     for size in icon::ICON_SIZES {
-        let png = icon::leaf_png(size, true)?;
+        let png = icon::leaf_png(size, icon::GREEN)?;
         for name in &names {
             let file = icon_path(size, name).ok_or_else(|| "Nie znam folderu danych.".to_owned())?;
             icons_changed |= write_if_different(&file, &png)?;
@@ -156,7 +156,7 @@ pub fn install() -> Result<(), String> {
     }
 
     // Plus a vector version: a single graphic that scales without blurring.
-    let svg = icon::leaf_svg(true);
+    let svg = icon::leaf_svg(icon::GREEN);
     for name in &names {
         if let Some(vector) = vector_icon_path(name) {
             icons_changed |= write_if_different(&vector, svg.as_bytes())?;
@@ -165,7 +165,7 @@ pub fn install() -> Result<(), String> {
 
     // Third copy: `~/.local/share/pixmaps`, where lookup is by bare file name.
     // If the icon theme fails to respond again, this path remains.
-    let small = icon::leaf_png(128, true)?;
+    let small = icon::leaf_png(128, icon::GREEN)?;
     for name in &names {
         if let Some(file) = pixmap_path(name) {
             icons_changed |= write_if_different(&file, &small)?;

@@ -6,17 +6,19 @@ system one, dropped from the icon.
 
 <img src="assets/menu.png" width="300" alt="The Yerba menu">
 
-Yerba starts inactive. Click the leaf and choose **Activate** — the leaf turns
-from white to green, and while it is green the computer will not fall asleep,
-the screen will not blank and the session will not lock. **Deactivate** releases
-all three at once.
+Yerba starts inactive. Click the leaf and choose **Activate** — the leaf leaves
+its resting white and takes the colour you picked in the menu (green by
+default), and while it is coloured the computer will not fall asleep, the screen
+will not blank and the session will not lock. **Deactivate** releases all three
+at once.
 
 While it is active you can put a time limit on it — no limit, 30 minutes, 1 hour
 or 2 hours — keep the screen on as well, and start Yerba automatically at login.
 
-The green leaf is optional. Untick **Green leaf while active** and the leaf stays
-white the whole time; the block still runs and the menu and the tooltip say so.
-The icon in the app grid is white either way.
+The colour is yours to choose. **Leaf colour while active** offers **Green**,
+**Red**, or **No colour (white)** — with the last one the leaf looks the same
+running and idle, and only the menu and the tooltip tell you the block is on.
+The icon in the app grid is always the green leaf.
 
 ## Install
 
@@ -29,7 +31,7 @@ it whichever way suits you:
 - **Terminal:**
 
 ```bash
-sudo apt install ./yerba_0.5.0_amd64.deb
+sudo apt install ./yerba_0.6.0_amd64.deb
 ```
 
 Start Yerba from the app grid. To remove it: `sudo apt remove yerba`.
