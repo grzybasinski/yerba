@@ -313,3 +313,20 @@ pub fn spawn(ctl: Shared) -> Result<ksni::blocking::Handle<TrayIcon>, String> {
 pub fn refresh(handle: &ksni::blocking::Handle<TrayIcon>) {
     let _ = handle.update(|_tray| {});
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TrayIcon;
+    use crate::settings::LeafColor;
+
+    /// The chosen colour is shown only while the block runs; otherwise (and for
+    /// "no colour") the leaf is white.
+    #[test]
+    fn leaf_shows_the_chosen_colour_only_while_blocked() {
+        assert_eq!(TrayIcon::leaf_for(true, LeafColor::Green), LeafColor::Green);
+        assert_eq!(TrayIcon::leaf_for(true, LeafColor::Red), LeafColor::Red);
+        assert_eq!(TrayIcon::leaf_for(false, LeafColor::Red), LeafColor::White);
+        assert_eq!(TrayIcon::leaf_for(false, LeafColor::Green), LeafColor::White);
+        assert_eq!(TrayIcon::leaf_for(true, LeafColor::White), LeafColor::White);
+    }
+}
